@@ -1181,6 +1181,9 @@ $('next').addEventListener('click', () => {
   const steps = stepsFor(mode());
   goTo(steps[Math.min(steps.length - 1, steps.findIndex((s) => s.id === step) + 1)]!.id);
 });
+for (const button of document.querySelectorAll('.about-open')) {
+  button.addEventListener('click', () => $<HTMLDialogElement>('about').showModal());
+}
 $('restart').addEventListener('click', () => {
   if (source === 'camera' && take && !confirm('Your recording is lost if you have not saved it. Start over?')) return;
   motion = null;

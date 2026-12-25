@@ -35,6 +35,17 @@ label.gs-row { cursor: pointer; }
 .gs-group:has(.gs-value) .gs-row { --gs-label: 41%; }
 .gs-row .gs-value { padding-left: calc(.4rem + 1px); }
 
+a { color: var(--gs-accent); }
+
+/* about: the button sits where dialogs have their × */
+.tip:has(> .about-open) { position: absolute; top: 2px; right: 2px; z-index: 1; }
+.about-open { width: 1.5rem; height: 1.5rem; padding: 0; font: 700 1rem/1 var(--gs-mono); text-transform: none; }
+:is(#start, #setup) > .gs-window__title, #mode { padding-right: 2rem; }
+#about > .gs-window { max-height: calc(100dvh - 1rem); }
+#about .gs-dialog__body { overflow-wrap: anywhere; }
+#about h3 { margin: .9rem 0 .2rem; color: var(--gs-accent); font: inherit; }
+#about ul { margin: 0; padding-left: 1.2rem; }
+
 /* stage */
 #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 #preview { position: relative; background: #000; border: 1px solid var(--gs-line); overflow: hidden; aspect-ratio: 16 / 9; flex: none; }

@@ -1074,12 +1074,6 @@ $<HTMLInputElement>('video-input').addEventListener('change', (e) => {
   input.value = '';
   if (file) void openVideo(file);
 });
-/** The menus take the colours of the soldier's team, as in the game. */
-function showTeam(): void {
-  document.body.dataset.team = teamSelect.value === 'allied' ? 'allies' : 'axis';
-  timeline.restyle();
-}
-teamSelect.addEventListener('change', showTeam);
 
 const lookInputs = {
   helmet: $<HTMLButtonElement>('helmet'), backpack: $<HTMLButtonElement>('backpack'), stolenUniform: $<HTMLButtonElement>('stolen-uniform'),
@@ -1107,7 +1101,6 @@ teamSelect.addEventListener('change', nameRanks);
 for (const input of [classSelect, ...Object.values(lookInputs)]) input.addEventListener(input instanceof HTMLButtonElement ? 'gs-change' : 'change', showLook);
 nameRanks();
 showLook(); // the browser may restore the menus after a reload
-showTeam();
 void document.fonts.load('700 12px "Courier Prime"').then(() => timeline.restyle());
 addTooltips(document);
 

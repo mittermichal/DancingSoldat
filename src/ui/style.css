@@ -99,12 +99,16 @@ body.choosing #preview { cursor: crosshair; }
 #play { min-width: 4.5rem; }
 #timeline { display: block; width: 100%; margin-top: .35rem; touch-action: none; }
 
+#help { position: fixed; left: .75rem; top: .75rem; pointer-events: none; }
+body:has(#timebar[hidden]) #help { display: none; }
+#help dl { grid-template-columns: 11ch minmax(0, 1fr); }
 #status { position: fixed; left: .75rem; bottom: calc(.75rem + var(--timebar, 0px)); max-width: min(34rem, calc(100vw - 1.5rem)); padding: .5rem .7rem; display: grid; gap: .4rem; color: var(--gs-accent); }
 #status.error { border-color: var(--gs-danger); color: var(--gs-danger); }
 #status .gs-progress { min-height: 1.6rem; max-width: none; }
 
 @media (max-width: 700px) {
   #transport { flex-wrap: wrap; }
+  #help, .tip:has(#help-toggle) { display: none; }
   #transport .gs-btn { padding-inline: .3rem; }
   #transport .gs-select { width: 4.6rem; }
   #time-note { order: 1; flex: 1 0 100%; }

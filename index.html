@@ -154,6 +154,18 @@
       </div>
     </aside>
 
+    <section id="help" class="gs-help" hidden>
+      <h2 class="gs-help__title">Playback keys</h2>
+      <dl>
+        <dt>SPACE</dt><dd>play / pause</dd>
+        <dt>← →</dt><dd>one frame back / forward</dd>
+        <dt>SHIFT ← →</dt><dd>one second back / forward</dd>
+        <dt>↑ ↓</dt><dd>faster / slower</dd>
+        <dt>HOME END</dt><dd>start / end of the used part</dd>
+        <dt class="gs-help__break">BACKSPACE</dt><dd>help on/off</dd>
+      </dl>
+    </section>
+
     <div id="timebar" class="gs-window" hidden>
       <div id="transport">
         <button class="gs-btn" title="Plays or pauses" id="play">Pause</button>
@@ -163,6 +175,7 @@
           <option value="1" selected>1×</option>
         </select>
         <span id="time-note"></span>
+        <button class="gs-btn" id="help-toggle" aria-expanded="false" aria-controls="help" title="Shows the keys for playback (Backspace)">Keys</button>
         <button class="gs-btn" id="zoom-part" title="Shows only the used part in the timeline">Zoom to part</button>
         <button class="gs-btn" id="zoom-all" title="Shows everything in the timeline">Show all</button>
       </div>

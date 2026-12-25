@@ -252,7 +252,8 @@ export class Timeline {
     this.view = clampView({ from: at - share * next, to: at + (1 - share) * next }, this.state.duration);
   }
 
-  private key(e: KeyboardEvent): void {
+  /** Moves with the arrow keys, Home and End. */
+  key(e: KeyboardEvent): void {
     if (!this.state || this.state.locked) return;
     const { time, duration } = this.state;
     const step = e.shiftKey ? 1 : 1 / 30;

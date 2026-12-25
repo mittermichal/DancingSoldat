@@ -1118,6 +1118,38 @@ $('trim-reset').addEventListener('click', () => {
 });
 video.addEventListener('play', () => (playButton.textContent = 'Pause'));
 video.addEventListener('pause', () => (playButton.textContent = 'Play'));
+function toggleHelp(): void {
+  const help = $('help');
+  help.hidden = !help.hidden;
+  $('help-toggle').setAttribute('aria-expanded', String(!help.hidden));
+}
+$('help-toggle').addEventListener('click', toggleHelp);
+
+// Playback keys work everywhere except where a key already means something.
+document.addEventListener('keydown', (e) => {
+  const at = e.target as Element;
+  if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || $('timebar').hidden) return;
+  if (at.closest('input, select, textarea, dialog') || (e.key === ' ' && at.closest('button, summary'))) return;
+  if (e.key === ' ') {
+    if (!e.repeat) playButton.click();
+  } else if (e.key === 'Backspace') {
+    if (!e.repeat) toggleHelp();
+  } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    const speed = $<HTMLSelectElement>('speed');
+    const next = speed.selectedIndex + (e.key === 'ArrowUp' ? 1 : -1);
+    if (next >= 0 && next < speed.options.length) {
+      speed.selectedIndex = next;
+      speed.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  } else return timeline.key(e);
+  e.preventDefault();
+});
+// A control that was clicked with the mouse would otherwise keep Space and the arrows for itself.
+document.addEventListener('click', (e) => {
+  const used = (e.target as Element).closest<HTMLElement>('button, input[type=checkbox], input[type=radio], input[type=range]');
+  if (e.detail > 0 && used && !used.closest('dialog')) used.blur();
+});
+
 $('zoom-part').addEventListener('click', () => timeline.show(trim.start, Math.min(trim.end, playLength())));
 $('zoom-all').addEventListener('click', () => timeline.showAll());
 $('back').addEventListener('click', () => {

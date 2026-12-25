@@ -14,7 +14,7 @@ Everything runs in the browser. Camera pictures, videos and game files are not u
 ## Player models
 
 The game's models are not part of this repository. The app reads them from the `pak0.pk3` of your own game installation, or
-downloads only the player models from the ET: Legacy mirror after you accept the game's licence agreement.
+downloads only the player models from `pak.greatshot.xyz` after you accept the game's licence agreement.
 
 ## Running it
 

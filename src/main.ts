@@ -27,7 +27,7 @@ import eula from './ui/eula.txt?raw';
 import { currentPlatform, installHint } from './ui/install-paths';
 import type { GameFiles, PoseBackend, PoseFrame, ProgressFn, Skeleton, SkeletonPose, Vec3 } from './types';
 
-const MIRROR_URL = 'https://mirror.etlegacy.com/etmain/pak0.pk3';
+const MODELS_URL = 'https://pak.greatshot.xyz/pak0.pk3';
 const LOCAL_URL = '/local/pak0.pk3';
 const IDLE = { first: REST_FRAME, length: 219, fps: 15 };
 const ANALYSIS_FPS = 30;
@@ -991,7 +991,7 @@ function updateSetup(): void {
 }
 $('eula').textContent = eula;
 eulaBox.addEventListener('change', updateSetup);
-const downloadModels = (): Promise<void> => useFiles(() => openPk3Url(MIRROR_URL, progress));
+const downloadModels = (): Promise<void> => useFiles(() => openPk3Url(MODELS_URL, progress));
 $('assets-download').addEventListener('click', () => {
   if (!eulaBox.checked) return;
   localStorage.setItem(EULA_KEY, new Date().toISOString());

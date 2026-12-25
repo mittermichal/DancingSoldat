@@ -1,4 +1,4 @@
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 
@@ -44,7 +44,7 @@ function localFiles(): Plugin {
 function connectionPolicy(): Plugin {
   const hosts = [
     "'self'", 'blob:', 'data:',
-    'https://mirror.etlegacy.com', // player models
+    'https://pak.greatshot.xyz', // player models
     'https://storage.googleapis.com', // MediaPipe model
     'https://huggingface.co', 'https://*.hf.co', // InstantHMR models; downloads redirect to *.hf.co
   ];
@@ -58,9 +58,36 @@ function connectionPolicy(): Plugin {
   };
 }
 
+/** licences.txt: the licence texts of everything that ends up in the build, which have to be published with it. */
+function licences(): Plugin {
+  const files: [string, string[]][] = [
+    ['Dancing Soldat', ['LICENSE']],
+    ['greatshot.css', ['LICENSE', 'NOTICE'].map((f) => `node_modules/greatshot.css/${f}`)],
+    ['Courier Prime (font)', ['node_modules/greatshot.css/fonts/OFL.txt']],
+    ['MediaPipe', ['LICENSE', 'NOTICE'].map((f) => `node_modules/@mediapipe/tasks-vision/${f}`)],
+    ['ONNX Runtime', ['licences/onnxruntime-web.txt']], // its npm package has no licence file
+    ...['three', 'mediabunny', 'fflate'].map((n): [string, string[]] => [n, [`node_modules/${n}/LICENSE`]]),
+  ];
+  const text = (): string => files
+    .map(([name, paths]) => [`${'='.repeat(80)}\n${name}\n${'='.repeat(80)}`, ...paths.map((p) => readFileSync(p, 'utf8').trim())].join('\n\n'))
+    .join('\n\n\n');
+  return {
+    name: 'licences',
+    configureServer(server) {
+      server.middlewares.use('/licences.txt', (_req, res) => {
+        res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+        res.end(text());
+      });
+    },
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'licences.txt', source: text() });
+    },
+  };
+}
+
 export default defineConfig({
   base: './', // works on a domain root and in a GitHub Pages project folder
-  plugins: [localFiles(), connectionPolicy()],
+  plugins: [localFiles(), connectionPolicy(), licences()],
   server: { host: '127.0.0.1' },
   optimizeDeps: { exclude: ['onnxruntime-web'] },
 });

@@ -3,29 +3,32 @@
 The app is a static site: `npm ci && npm run build`, then serve `dist/` over HTTPS (the camera and WebGPU need it).
 No server code, no special headers. Paths are relative, so it works at a domain root and in a subfolder.
 
-Plan: GitHub Pages at `dance.greatshot.xyz`.
+It is published with GitHub Pages at https://dance.greatshot.xyz: `.github/workflows/publish.yml` tests, builds and publishes every
+push to `main`. The tests that need `pak0.pk3` are skipped there, so run `npm test` locally first.
 
-1. Repository -> Settings -> Pages -> Source: GitHub Actions; a workflow that builds and deploys `dist/`.
-2. DNS for greatshot.xyz: `dance CNAME <github-user>.github.io.`
-3. Settings -> Pages -> Custom domain: `dance.greatshot.xyz`, then "Enforce HTTPS" once the certificate is ready.
-   Verify the domain in the GitHub account settings first, to prevent takeover of the subdomain.
+- DNS for greatshot.xyz: `dance CNAME mittermichal.github.io`, not proxied by Cloudflare. The domain is verified in the GitHub account.
+- Repository -> Settings -> Pages: source "GitHub Actions", custom domain `dance.greatshot.xyz`, "Enforce HTTPS".
 
 Fetched by visitors' browsers at run time, not part of the build:
 
 | What | From |
 |---|---|
-| Player models | mirror.etlegacy.com (range requests into pak0.pk3) |
+| Player models | pak.greatshot.xyz (range requests into pak0.pk3) |
 | Fast detection model | storage.googleapis.com |
 | Quality detection model (non-commercial licence) | huggingface.co |
 
-Before going public:
+Keep in mind:
 
-- Ask the ET: Legacy team whether the site may use their mirror, and settle the EULA question (it restricts public display
-  and derivative works).
+- The game's EULA restricts distribution, public display and derivative works.
 - Never commit `local/` or any `.pk3`, `.onnx`, `.task` file (`.gitignore` covers them).
-- Decide on a licence for this repository. The interface uses greatshot.css (GPL-3.0 with additional terms), which becomes part
-  of the build, so the app as a whole has to be published under GPL-3.0 with its source available. Ship that library's
-  `LICENSE`, `NOTICE` and `fonts/OFL.txt` with the site.
+- The interface uses greatshot.css (GPL-3.0 with additional terms), so the app as a whole is GPL-3.0 with its source available.
+  The build writes the licence texts of everything in it to `licences.txt`: add new dependencies to the list in `vite.config.ts`.
+
+## Player models
+`pak.greatshot.xyz` is a public Cloudflare R2 bucket with a custom domain. It holds the unmodified `pak0.pk3` (228138631 bytes,
+MD5 `9558347f477bfbdc65b06768ce2e31d1`) and `eula.txt`. Its CORS policy has to allow each address the app runs at
+(`https://dance.greatshot.xyz`, `http://127.0.0.1:5173`), GET and HEAD, the `Range` header, and expose `Content-Length` and
+`Content-Range`. To use another address, change `MODELS_URL` in `src/main.ts` and the connection policy in `vite.config.ts`.
 
 ## Interface library
 greatshot.css is installed by npm from GitHub, pinned to one commit. To update it:

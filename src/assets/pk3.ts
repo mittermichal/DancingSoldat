@@ -64,7 +64,7 @@ const normalise = (name: string): string => name.replace(/\\/g, '/').replace(/^\
 const RETRY_DELAYS = [300, 1000, 2500];
 
 /**
- * Only `bytes=a-b` is sent: that form is CORS-safelisted, and the mirror rejects preflights.
+ * Only `bytes=a-b` is sent: that form is CORS-safelisted, so no preflight is needed.
  */
 async function openHttp(url: string): Promise<ByteSource> {
   const absolute = new URL(url, typeof location === 'undefined' ? undefined : location.href).href;

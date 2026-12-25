@@ -1,0 +1,7 @@
+node_modules/
+dist/
+# local-only game assets, models and test clips; never commit
+local/
+*.pk3
+*.onnx
+*.task

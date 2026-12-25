@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dancing Soldat</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/ui/style.css" />
+  </head>
+  <body class="gs">
+    <div id="big-preview"></div>
+    <canvas id="stage" aria-label="Soldier"></canvas>
+    <div id="final"><canvas id="final-picture" aria-label="Preview of the saved video"></canvas></div>
+
+    <section id="setup" class="gs-window">
+      <h1 class="gs-window__title">Dancing Soldat</h1>
+      <p>Dance in front of your camera, or open a video, and an Enemy Territory soldier copies you. Video never leaves this computer.</p>
+      <section class="gs-group">
+      <h2 class="gs-group__title">I have the game installed</h2>
+      <div id="path-hint">
+        <p>Pick <strong>pak0.pk3</strong> from the game's <strong>etmain</strong> folder. It is probably here:</p>
+        <div class="path"><code id="path"></code><button class="gs-btn" title="Copies the folder path, so you can paste it into the file dialog" id="path-copy">Copy path</button></div>
+        <p class="hint">In the file dialog, <span id="path-how"></span>.</p>
+        <details><summary>Not there?</summary><ul id="path-others"></ul></details>
+      </div>
+      <button title="Uses the models from your own game installation. The file stays on your computer." id="assets-file" class="gs-btn primary">Choose pak0.pk3</button>
+      <p class="hint">The file is read on this computer and is not uploaded.</p>
+      </section>
+      <section class="gs-group">
+      <h2 class="gs-group__title">I don't have it, or don't want to look for it</h2>
+      <p>Download only the player models from the ET: Legacy mirror: about 4 MB for the first soldier, a little more when you switch. They are covered by the game's licence.</p>
+      <details><summary>Read the licence agreement (EULA)</summary><pre id="eula" class="gs-dialog__body" tabindex="0"></pre></details>
+      <label class="gs-option"><input class="gs-check" id="eula-accept" type="checkbox" /><span>I have read and agree to the licence agreement</span></label>
+      <button class="gs-btn" title="Downloads only the player models from the ET:Legacy mirror. Accept the licence agreement first." id="assets-download" disabled>Download player models</button>
+      </section>
+    </section>
+
+    <aside id="panel" class="gs-window" hidden>
+      <section id="start" data-in="start">
+        <h2 class="gs-window__title">What would you like to do?</h2>
+        <button title="Makes the soldier copy you live. The camera picture stays on your computer." id="camera" class="gs-btn choice"><b>Dance live</b><small>Use your camera, record your moves and save them</small></button>
+        <button class="gs-btn choice" title="Opens a video file from your computer. It is not uploaded." id="open-video"><b>Copy a dance from a video</b><small>Pick the part and the dancer, then analyse it</small></button>
+        <button class="gs-btn choice" title="Plays a BVH file saved by this app. Open the original video as well to compare them." id="open-motion"><b>Play a saved motion</b><small>Open a BVH file, compare it with its video or film it</small></button>
+        <p class="hint">You can also drop a video or BVH file anywhere on the page.</p>
+      </section>
+      <div id="mode" class="gs-window__title" data-in="camera video motion">
+        <b id="mode-name"></b>
+        <button class="gs-btn" id="restart" title="Closes this and goes back to the first choice. Finished analyses of videos are remembered.">Start over</button>
+      </div>
+      <nav id="steps" aria-label="Steps" data-in="camera video motion"></nav>
+      <div id="views" data-in="camera video motion" role="group" aria-label="View">
+        <button class="gs-btn" title="Large soldier with a small video preview. Drag to turn the camera, scroll to zoom." data-view="soldier" aria-pressed="true">Soldier</button>
+        <button class="gs-btn" title="Video on the left, soldier on the right" data-view="side" aria-pressed="false">Side by side</button>
+        <button class="gs-btn" title="Draws the soldier over the dancer in the video, to check how well the poses match" data-view="over" aria-pressed="false">On the video</button>
+      </div>
+      <label title="How solid the soldier is when drawn over the video" id="opacity-row" class="gs-row" hidden><span>Soldier visibility</span>
+        <input class="gs-slider" id="opacity" type="range" min="10" max="100" step="5" value="80" />
+      </label>
+      <div id="preview" data-in="camera video motion">
+        <video id="video" playsinline muted loop></video>
+        <canvas id="overlay"></canvas>
+        <p id="preview-empty">No video yet</p>
+      </div>
+      <section data-in="video:part">
+        <p class="hint">Which part has the dance? Drag the ends of the used part in the timeline, or go to a moment and press a button. One camera shot works best.</p>
+        <div id="trim">
+        <div class="row">
+          <button class="gs-btn" title="Uses the video only from the current position on" id="trim-start">Start here</button>
+          <button class="gs-btn" title="Uses the video only up to the current position" id="trim-end">End here</button>
+          <button class="gs-btn" title="Removes the start and end you set" id="trim-reset" disabled>Whole video</button>
+        </div>
+        </div>
+      </section>
+      <section data-in="video:dancer">
+        <div id="dancer" hidden>
+          <div class="row">
+            <button class="gs-btn" title="Pick who to follow when several people are in view. Works from any moment of the video. Also helps when the dancer is small in the picture." id="choose">Choose dancer</button>
+            <button class="gs-btn" title="Forgets the chosen dancer" id="everyone" hidden>Start over</button>
+          </div>
+          <p id="dancer-hint" class="hint"></p>
+        </div>
+      </section>
+      <section class="stack" data-in="video:detect camera:detect">
+        <label class="gs-option" title="About 30 poses a second. Good for the live camera and standing moves."><input class="gs-radio" type="radio" name="backend" value="mediapipe" checked /><span>Fast <small>live, 31 MB</small></span></label>
+        <label class="gs-option" title="About 10 poses a second, but better at floor moves and hidden limbs. For non-commercial use only."><input class="gs-radio" type="radio" name="backend" value="instanthmr" /><span>Quality <small id="hmr-note">needs WebGPU, 176 MB</small></span></label>
+        <button class="gs-btn" title="Goes through every frame before playing: smoother and more accurate than following live" id="analyse" hidden>Analyse first, then play</button>
+        <p id="detect-hint" class="hint"></p>
+      </section>
+      <section data-in="motion:motion">
+      <fieldset class="gs-group" id="motion" hidden>
+        <legend class="gs-group__title">Opened motion</legend>
+        <p id="motion-name"></p>
+        <label title="Moment in the video at which the motion begins. Change it if the soldier is early or late." id="motion-start-row" class="gs-row"><span>Starts at (s)</span><input class="gs-input" id="motion-start" type="number" min="0" step="0.1" value="0" /></label>
+        <p class="hint" id="motion-hint"></p>
+        <button class="gs-btn" title="Opens the video this motion was made from, to compare them and to have its sound" id="motion-video">Open its video</button>
+        <button class="gs-btn" title="Closes the motion and goes back to detecting poses in the video" id="motion-close">Close motion</button>
+      </fieldset>
+      </section>
+      <fieldset class="gs-group" data-in="start video:adjust camera:adjust motion:adjust">
+        <legend class="gs-group__title">Soldier</legend>
+        <label class="gs-row" title="Axis or Allied uniform"><span>Team</span>
+          <select class="gs-select" id="team">
+            <option value="axis">Axis</option>
+            <option value="allied">Allies</option>
+          </select>
+        </label>
+        <label class="gs-row" title="Player class: changes the uniform and equipment"><span>Class</span>
+          <select class="gs-select" id="class">
+            <option value="soldier">Soldier</option>
+            <option value="medic">Medic</option>
+            <option value="engineer">Engineer</option>
+            <option value="fieldops">Field ops</option>
+            <option value="cvops">Covert ops</option>
+          </select>
+        </label>
+      </fieldset>
+      <fieldset class="gs-group" data-in="video:adjust camera:adjust">
+        <legend class="gs-group__title">Motion</legend>
+        <label class="gs-row" title="Swaps left and right, like looking in a mirror"><span>Mirror me</span><input class="gs-check" id="mirror" type="checkbox" checked /></label>
+        <label class="gs-row" title="Moves the soldier around and lets him jump. Turn it off if a moving camera makes him slide or hop."><span>Follow steps and jumps</span><input class="gs-check" id="travel" type="checkbox" checked /></label>
+        <label class="gs-row" title="Draws the detected joints on the video"><span>Show detected skeleton</span><input class="gs-check" id="skeleton" type="checkbox" checked /></label>
+        <label title="Correct this if the soldier leans forwards or backwards because the camera looked up or down" class="gs-row"><span>Camera tilt</span>
+          <span class="slider"><input class="gs-slider" id="pitch" type="range" min="-30" max="30" step="1" value="0" /><output id="pitch-value">0°</output></span>
+        </label>
+      </fieldset>
+      <section class="stack" data-in="camera:save">
+        <button class="gs-btn" title="Records your moves from the camera, so you can save them" id="record" hidden>Start recording</button>
+      </section>
+      <fieldset class="gs-group" data-in="video:save camera:save motion:save">
+        <legend class="gs-group__title">Save</legend>
+        <p id="save-hint" class="hint"></p>
+        <p id="cut-hint" class="hint" hidden>This is the finished picture. Drag it to turn the camera, scroll to zoom. To cut the start or end, drag the ends of the used part in the timeline.</p>
+        <label title="What the saved video contains. &quot;Original and soldier&quot; needs an opened video." class="gs-row"><span>Video shows</span>
+          <select class="gs-select" id="save-layout">
+            <option value="soldier">Soldier only</option>
+            <option value="side">Original and soldier</option>
+          </select>
+        </label>
+        <label title="Text above the picture in the saved video" class="gs-row"><span>Caption on top</span>
+          <input class="gs-input" id="save-caption" type="text" maxlength="120" placeholder="None" />
+        </label>
+        <label class="gs-row" title="Leaves out the floor and background, for placing the soldier over other videos"><span>Transparent background</span><input class="gs-check" id="save-transparent" type="checkbox" /></label>
+        <p id="transparent-hint" class="hint" hidden>Saved as WebM, for overlays in video editors or OBS. Not every player shows the transparency.</p>
+        <label class="gs-row" title="Plays the sound of the original in the preview. The saved video has it either way." id="save-listen-row"><span>Sound in the preview</span><input class="gs-check" id="save-listen" type="checkbox" /></label>
+        <div class="row">
+          <button class="gs-btn" title="Saves a video of the soldier, with the sound of the original if there is one" id="save-video" disabled>Video</button>
+          <button class="gs-btn" title="Saves the movements for Blender and other 3D programs, or to open here again. Not needed for an opened motion: that is a file already." id="save-bvh" disabled>Motion (BVH)</button>
+        </div>
+        <label class="gs-row" title="Stores the name of the video and the position of the dancer in the BVH file, so both line up when opened again" id="save-sync-row"><span>Link the BVH to this video</span><input class="gs-check" id="save-sync" type="checkbox" checked /></label>
+      </fieldset>
+      <div id="walk" class="row" data-in="camera video motion">
+        <button class="gs-btn" id="back" title="Previous step">Back</button>
+        <button id="next" class="gs-btn primary" title="Next step"></button>
+      </div>
+    </aside>
+
+    <div id="timebar" class="gs-window" hidden>
+      <div id="transport">
+        <button class="gs-btn" title="Plays or pauses" id="play">Pause</button>
+        <select class="gs-select" title="Playback speed. Saved videos always run at normal speed." id="speed" aria-label="Speed">
+          <option value="0.25">¼×</option>
+          <option value="0.5">½×</option>
+          <option value="1" selected>1×</option>
+        </select>
+        <span id="time-note"></span>
+        <button class="gs-btn" id="zoom-part" title="Shows only the used part in the timeline">Zoom to part</button>
+        <button class="gs-btn" id="zoom-all" title="Shows everything in the timeline">Show all</button>
+      </div>
+      <canvas id="timeline" tabindex="0" role="slider" aria-label="Position" aria-valuemin="0"></canvas>
+    </div>
+
+    <div id="status" class="gs-window" role="status" hidden><span id="status-text"></span><button class="gs-btn" title="Stops making the video" id="cancel" hidden>Cancel</button><div id="status-bar" class="gs-progress" role="progressbar" aria-label="Progress" hidden><span></span></div></div>
+
+    <dialog id="confirm" class="gs-dialog" aria-labelledby="confirm-title">
+      <form method="dialog" class="gs-window">
+        <h2 id="confirm-title" class="gs-window__title"></h2>
+        <p id="confirm-text"></p>
+        <div class="row">
+          <button value="ok" class="gs-btn primary">Download</button>
+          <button class="gs-btn" value="cancel">Cancel</button>
+        </div>
+      </form>
+    </dialog>
+
+    <input id="video-input" type="file" accept="video/*" hidden />
+    <input id="motion-input" type="file" accept=".bvh" hidden />
+    <input id="pak-input" type="file" accept=".pk3,.zip" hidden />
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

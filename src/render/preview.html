@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Model preview (development only)</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #1d2024; color: #ddd; font: 14px sans-serif; }
+      canvas { display: block; width: 100%; height: 100%; }
+      form { position: fixed; top: 8px; left: 8px; }
+    </style>
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <form>
+      <select id="who"></select>
+      <select id="clip"></select>
+      <label><input type="checkbox" id="play" checked /> play</label>
+      <output id="info"></output>
+    </form>
+    <script type="module" src="./preview.ts"></script>
+  </body>
+</html>

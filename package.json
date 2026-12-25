@@ -1,0 +1,28 @@
+{
+  "name": "dancing-soldat",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^1.5.0",
+    "fflate": "^0.8.4",
+    "greatshot.css": "github:mittermichal/greatshot.css#79f8b7465996a9b8f902e94c4288279755f1681d",
+    "mediabunny": "^1.66.8",
+    "onnxruntime-web": "^1.31.1",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

@@ -244,6 +244,7 @@ export class Character {
   private readonly bodyMeshes: Mesh<BufferGeometry>[];
   private readonly head: Md3Object;
   private readonly hats: Group[] = [];
+  private hat?: Group;
   private readonly tagged: { tag: MdmTag; group: Group }[] = [];
 
   constructor(
@@ -265,6 +266,7 @@ export class Character {
       if (HEAD_ACCESSORIES.includes(type)) {
         this.head.group.add(group);
         this.hats.push(group);
+        if (type === 'md3_hat') this.hat = group;
       } else {
         this.attach(BODY_ACCESSORIES[type]!, group);
       }
@@ -308,6 +310,12 @@ export class Character {
       setTag(hat.matrix, tag.origin, tag.axis);
       hat.matrixWorldNeedsUpdate = true;
     }
+  }
+
+  /** Helmet or cap. Like the game after a headshot, this leaves md3_hat2 and md3_hat3 on. */
+  setHelmet(on: boolean): void {
+    // Not `visible`: animateHead sets that on every frame. Emptying the layers hides the mesh and its shadow.
+    this.hat?.traverse((o) => (on ? o.layers.set(0) : o.layers.disableAll()));
   }
 
   dispose(): void {

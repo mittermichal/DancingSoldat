@@ -1079,6 +1079,10 @@ function showTeam(): void {
   timeline.restyle();
 }
 teamSelect.addEventListener('change', showTeam);
+const helmetBox = $<HTMLInputElement>('helmet');
+const showHelmet = (): void => scene.setHelmet(helmetBox.checked);
+helmetBox.addEventListener('change', showHelmet);
+showHelmet(); // the browser may restore the box after a reload
 showTeam();
 void document.fonts.load('700 12px "Courier Prime"').then(() => timeline.restyle());
 addTooltips(document);

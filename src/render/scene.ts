@@ -42,6 +42,7 @@ export class SoldierScene {
   private readonly sun = new DirectionalLight(0xfff4e2, 3.4);
   private readonly observer: ResizeObserver;
   private character: Character | null = null;
+  private helmet = true;
   private lastLoad = 0;
   private cameraTouched = false;
   private inset = { right: 0, bottom: 0, left: 0 };
@@ -97,10 +98,17 @@ export class SoldierScene {
     }
     this.character?.dispose();
     this.character = next;
+    next.setHelmet(this.helmet);
     this.mover.add(next.group);
     // Something sensible until the first setPose: relaxed_idle_no.
     next.setPose(next.skeleton.sampleFrame(Math.min(1094, next.skeleton.numFrames - 1)));
     return next.skeleton;
+  }
+
+  /** Puts the helmet or cap on or takes it off, also for soldiers loaded later. */
+  setHelmet(on: boolean): void {
+    this.helmet = on;
+    this.character?.setHelmet(on);
   }
 
   /** `offset` moves the whole character, in ET model units. */

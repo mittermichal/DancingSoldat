@@ -1082,7 +1082,7 @@ function showTeam(): void {
 teamSelect.addEventListener('change', showTeam);
 
 const lookInputs = {
-  helmet: $<HTMLInputElement>('helmet'), backpack: $<HTMLInputElement>('backpack'), stolenUniform: $<HTMLInputElement>('stolen-uniform'),
+  helmet: $<HTMLButtonElement>('helmet'), backpack: $<HTMLButtonElement>('backpack'), stolenUniform: $<HTMLButtonElement>('stolen-uniform'),
   rank: $<HTMLSelectElement>('rank'), blood: $<HTMLSelectElement>('blood'), face: $<HTMLSelectElement>('face'),
 };
 for (const [value, { name }] of Object.entries(FACES)) lookInputs.face.add(new Option(name, value));
@@ -1093,19 +1093,20 @@ function nameRanks(): void {
   rank.replaceChildren(...RANK_NAMES[teamSelect.value as Team].map((name, i) => new Option(i ? name : 'No badge', String(i + 1))));
   rank.value = chosen;
 }
+const isYes = (button: HTMLButtonElement): boolean => button.textContent === 'Yes';
 function showLook(): void {
   const { helmet, backpack, stolenUniform, rank, blood, face } = lookInputs;
   backpack.disabled = classSelect.value === 'cvops'; // has none
-  rank.disabled = !helmet.checked; // the badge is on it
+  rank.disabled = !isYes(helmet); // the badge is on it
   scene.setLook({
-    helmet: helmet.checked, backpack: backpack.checked, stolenUniform: stolenUniform.checked,
+    helmet: isYes(helmet), backpack: isYes(backpack), stolenUniform: isYes(stolenUniform),
     rank: Number(rank.value), blood: Number(blood.value), face: face.value as Face,
   });
 }
 teamSelect.addEventListener('change', nameRanks);
-for (const input of [classSelect, ...Object.values(lookInputs)]) input.addEventListener('change', showLook);
+for (const input of [classSelect, ...Object.values(lookInputs)]) input.addEventListener(input instanceof HTMLButtonElement ? 'gs-change' : 'change', showLook);
 nameRanks();
-showLook(); // the browser may restore the boxes after a reload
+showLook(); // the browser may restore the menus after a reload
 showTeam();
 void document.fonts.load('700 12px "Courier Prime"').then(() => timeline.restyle());
 addTooltips(document);

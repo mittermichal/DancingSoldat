@@ -28,8 +28,12 @@ summary:hover { color: var(--gs-accent); }
 .gs-group > .row { margin-block: .35rem .2rem; }
 .gs-option { margin: 0; cursor: pointer; }
 label.gs-row { cursor: pointer; }
+.gs-value:disabled { color: var(--gs-muted); opacity: .6; animation: none; cursor: not-allowed; }
 .gs-row .gs-select, .gs-row .gs-input { max-width: 100%; }
 .gs-row:has(.gs-select, .gs-input[type=text]) { --gs-label: 38%; }
+/* One column for menus and Yes/No values; the text of both starts at the same place. */
+.gs-group:has(.gs-value) .gs-row { --gs-label: 41%; }
+.gs-row .gs-value { padding-left: calc(.4rem + 1px); }
 
 /* stage */
 #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }

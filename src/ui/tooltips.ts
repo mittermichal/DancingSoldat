@@ -20,7 +20,9 @@ export function addTooltips(root: ParentNode): void {
       const name = el.querySelector('span');
       if (name) {
         name.id ||= `name-${count}`;
-        el.control?.setAttribute('aria-labelledby', name.id);
+        // A button's text is its value, so it belongs to the name.
+        const value = el.control instanceof HTMLButtonElement ? ` ${el.control.id}` : '';
+        el.control?.setAttribute('aria-labelledby', name.id + value);
       }
     } else {
       el.setAttribute('aria-describedby', tip.id);

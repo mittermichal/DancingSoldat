@@ -9,6 +9,7 @@ import {
   tagTransform, HUMAN_BODY_MDX, type Md3Model, type MdmModel, type MdmTag, type ShaderDef, type Skin,
 } from '../format';
 import type { GameFiles, ProgressFn, Skeleton, SkeletonPose } from '../types';
+import { DEFAULT_LOOK, faceFrames, HIGHEST_RANK, type Look } from './look';
 
 export type Team = 'axis' | 'allied';
 export type SoldierClass = 'soldier' | 'medic' | 'engineer' | 'fieldops' | 'cvops';
@@ -16,7 +17,7 @@ export type SoldierClass = 'soldier' | 'medic' | 'engineer' | 'fieldops' | 'cvop
 /** The only scripts of the stock pak that define player model shaders. */
 const SHADER_SCRIPTS = ['scripts/models_players.shader', 'scripts/gfx_hud.shader'];
 
-/** Accessory -> tag, from cg_character.c and CG_Player. md3_rank is left out: the game hides it for rank 0. */
+/** Accessory -> tag, from cg_character.c and CG_Player. */
 const BODY_ACCESSORIES: Record<string, string> = {
   md3_beltr: 'tag_bright', // sic, the engine swaps these two
   md3_beltl: 'tag_bleft',
@@ -25,11 +26,16 @@ const BODY_ACCESSORIES: Record<string, string> = {
   md3_weapon: 'tag_weapon',
   md3_weapon2: 'tag_weapon2',
 };
-const HEAD_ACCESSORIES = ['md3_hat', 'md3_hat2', 'md3_hat3'];
+const HEAD_ACCESSORIES = ['md3_hat', 'md3_hat2', 'md3_hat3', 'md3_rank'];
 const HEAD_TAG = 'tag_mouth';
 
-/** HD_IDLE1 in animations/human/heads/base.anim: small eye movements, what the game plays on living players. */
-const HEAD_IDLE = { first: 148, length: 40, fps: 8 };
+/** Badges of the stock pak, for both teams. Rank 1 has none, as in the game. */
+const rankShader = (rank: number): string => `models/players/temperate/common/rank${rank}`;
+const RANKS = Array.from({ length: HIGHEST_RANK - 1 }, (_, i) => i + 2);
+
+/** A second skin over the head: blood with a transparent background. */
+const bloodShader = (level: number): string => `models/players/hud/damagedskins/blood0${level}`;
+const BLOOD_LEVELS = [1, 2, 3, 4];
 
 const decode = (bytes: Uint8Array): string => new TextDecoder().decode(bytes);
 
@@ -48,6 +54,11 @@ function loadSkeleton(files: GameFiles): Promise<Skeleton> {
 interface Part {
   model: Md3Model;
   skin: Skin | null;
+}
+
+interface Body {
+  model: MdmModel;
+  skin: Skin;
 }
 
 export async function loadCharacter(files: GameFiles, team: Team, cls: SoldierClass, onProgress?: ProgressFn): Promise<Character> {
@@ -73,9 +84,13 @@ export async function loadCharacter(files: GameFiles, team: Team, cls: SoldierCl
   const bodySkin = await readSkin(`${stripExtension(meshFile)}_${skinName}.skin`);
   if (!bodySkin) throw new Error(`${charFile}: skin "${skinName}" not found`);
 
+  // What is left of a corpse after a covert ops took its uniform.
+  const bareFile = def.has('undressedcorpsemodel') ? need('undressedcorpsemodel') : '';
+  const bareSkin = bareFile && files.has(bareFile) ? await readSkin(`${stripExtension(bareFile)}_${def.get('undressedcorpseskin')}.skin`) : null;
+
   const accessorySkin = (model: string): string => `${stripExtension(model)}_${skinName}.skin`;
   const accessories = [...bodySkin.models].filter(([type, model]) => (type in BODY_ACCESSORIES || HEAD_ACCESSORIES.includes(type)) && files.has(model));
-  await prefetch(files, [meshFile, headFile, headSkinFile, ...accessories.flatMap(([, model]) => [model, accessorySkin(model)])], onProgress);
+  await prefetch(files, [meshFile, ...(bareSkin ? [bareFile] : []), headFile, headSkinFile, ...accessories.flatMap(([, model]) => [model, accessorySkin(model)])], onProgress);
 
   const shaders = new Map<string, ShaderDef>();
   for (const script of SHADER_SCRIPTS) {
@@ -83,7 +98,9 @@ export async function loadCharacter(files: GameFiles, team: Team, cls: SoldierCl
     for (const [name, shader] of parseShaders(decode(await files.read(script)))) if (!shaders.has(name)) shaders.set(name, shader);
   }
 
-  const body = parseMdm(await files.read(meshFile));
+  const body: Body = { model: parseMdm(await files.read(meshFile)), skin: bodySkin };
+  const bare: Body | null = bareSkin && { model: parseMdm(await files.read(bareFile)), skin: bareSkin };
+  const bodies = bare ? [body, bare] : [body];
   const head: Part = { model: parseMd3(await files.read(headFile)), skin: await readSkin(headSkinFile) };
   const parts = new Map<string, Part>();
   for (const [type, model] of accessories) {
@@ -91,20 +108,22 @@ export async function loadCharacter(files: GameFiles, team: Team, cls: SoldierCl
   }
 
   const skeleton = await loadSkeleton(files);
-  const maxBone = Math.max(...body.tags.map((t) => t.bone), ...body.surfaces.flatMap((s) => [...s.weightBone]));
-  if (maxBone >= skeleton.bones.length) throw new Error(`${meshFile}: does not fit the skeleton`);
+  for (const { model } of bodies) {
+    const maxBone = Math.max(...model.tags.map((t) => t.bone), ...model.surfaces.flatMap((s) => [...s.weightBone]));
+    if (maxBone >= skeleton.bones.length) throw new Error(`${model === body.model ? meshFile : bareFile}: does not fit the skeleton`);
+  }
 
   // shader names of all surfaces, then their images in one go
-  const names = new Set<string>();
-  for (const s of body.surfaces) names.add(shaderName(bodySkin, s.name, s.shader));
-  for (const { model, skin } of [head, ...parts.values()]) for (const s of model.surfaces) names.add(shaderName(skin, s.name, s.shader));
+  const names = new Set<string>(BLOOD_LEVELS.map(bloodShader));
+  if (parts.has('md3_rank')) for (const rank of RANKS) names.add(rankShader(rank));
+  for (const { model, skin } of [...bodies, head, ...[...parts].filter(([type]) => type !== 'md3_rank').map(([, part]) => part)]) for (const s of model.surfaces) names.add(shaderName(skin, s.name, s.shader));
   const images = new Map([...names].map((n) => [n, findImage(files, shaders.get(n)?.map ?? n)]));
   await prefetch(files, [...images.values()].filter((f) => f !== null), onProgress);
 
   const materials = new MaterialSet();
   try {
     await Promise.all([...names].map((name) => materials.load(files, name, images.get(name) ?? null, shaders.get(name))));
-    return new Character(skeleton, body, bodySkin, head, parts, materials);
+    return new Character(skeleton, body, bare, head, parts, materials);
   } catch (error) {
     materials.dispose();
     throw error;
@@ -138,6 +157,11 @@ class MaterialSet {
       shadowSide: DoubleSide,
       alphaTest: shader?.alphaTest ?? 0,
       transparent: shader?.blend ?? false,
+      // Blended images lie on top of another surface: blood on the head.
+      depthWrite: !shader?.blend,
+      polygonOffset: shader?.blend ?? false,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -2,
     }));
   }
 
@@ -213,12 +237,11 @@ function attachment(name: string): Group {
 /** An md3 with its meshes; frames can be blended. */
 class Md3Object {
   readonly group: Group;
-  private readonly meshes: Mesh<BufferGeometry>[];
+  readonly meshes: Mesh<BufferGeometry>[];
 
-  constructor(name: string, readonly part: Part, materials: MaterialSet) {
+  constructor(name: string, readonly part: Part, material: (surface: string, embedded: string) => MeshLambertMaterial) {
     this.group = attachment(name);
-    this.meshes = part.model.surfaces.map((s) =>
-      createMesh(s.name, s.indices, s.uvs, s.numVerts, materials.get(shaderName(part.skin, s.name, s.shader))));
+    this.meshes = part.model.surfaces.map((s) => createMesh(s.name, s.indices, s.uvs, s.numVerts, material(s.name, s.shader)));
     this.group.add(...this.meshes);
     this.setFrame(0, 0, 0);
   }
@@ -239,55 +262,81 @@ class Md3Object {
   }
 }
 
+/** A skinned body with its meshes. */
+class BodyObject {
+  readonly group = new Group();
+  private readonly meshes: Mesh<BufferGeometry>[];
+
+  constructor(private readonly body: Body, materials: MaterialSet) {
+    this.meshes = body.model.surfaces.map((s) =>
+      createMesh(s.name, s.indices, s.uvs, s.numVerts, materials.get(shaderName(body.skin, s.name, s.shader))));
+    this.group.add(...this.meshes);
+  }
+
+  setPose(pose: SkeletonPose): void {
+    this.body.model.surfaces.forEach((surface, i) => {
+      const mesh = this.meshes[i]!;
+      skinSurface(surface, pose, array(mesh, 'position'), array(mesh, 'normal'));
+      mesh.geometry.getAttribute('position').needsUpdate = true;
+      mesh.geometry.getAttribute('normal').needsUpdate = true;
+    });
+  }
+}
+
 export class Character {
   readonly group = new Group();
-  private readonly bodyMeshes: Mesh<BufferGeometry>[];
+  private readonly dressed: BodyObject;
+  private readonly bare: BodyObject | null;
   private readonly head: Md3Object;
-  private readonly hats: Group[] = [];
-  private hat?: Group;
+  private readonly blood: Mesh<BufferGeometry>[] = [];
+  private readonly accessories = new Map<string, Md3Object>();
   private readonly tagged: { tag: MdmTag; group: Group }[] = [];
+  private look: Look = DEFAULT_LOOK;
 
   constructor(
     readonly skeleton: Skeleton,
-    private readonly body: MdmModel,
-    bodySkin: Skin,
+    private readonly body: Body,
+    bare: Body | null,
     head: Part,
     parts: Map<string, Part>,
     private readonly materials: MaterialSet,
   ) {
-    this.bodyMeshes = body.surfaces.map((s) =>
-      createMesh(s.name, s.indices, s.uvs, s.numVerts, materials.get(shaderName(bodySkin, s.name, s.shader))));
-    this.group.add(...this.bodyMeshes);
+    this.dressed = new BodyObject(body, materials);
+    this.bare = bare && new BodyObject(bare, materials);
+    this.group.add(this.dressed.group);
+    if (this.bare) this.group.add(this.bare.group);
 
-    this.head = new Md3Object('head', head, materials);
+    this.head = new Md3Object('head', head, (surface, embedded) => materials.get(shaderName(head.skin, surface, embedded)));
+    for (const mesh of this.head.meshes.filter((m) => m.name === 'head')) {
+      const blood = new Mesh(mesh.geometry, materials.get(bloodShader(1))); // shares the shape, so it follows the expression
+      blood.name = 'blood';
+      blood.frustumCulled = false;
+      blood.receiveShadow = true;
+      this.blood.push(blood);
+      this.head.group.add(blood);
+    }
     this.attach('tag_head', this.head.group);
     for (const [type, part] of parts) {
-      const { group } = new Md3Object(type, part, materials);
-      if (HEAD_ACCESSORIES.includes(type)) {
-        this.head.group.add(group);
-        this.hats.push(group);
-        if (type === 'md3_hat') this.hat = group;
-      } else {
-        this.attach(BODY_ACCESSORIES[type]!, group);
-      }
+      const object = new Md3Object(type, part, (surface, embedded) =>
+        materials.get(type === 'md3_rank' ? rankShader(HIGHEST_RANK) : shaderName(part.skin, surface, embedded)));
+      this.accessories.set(type, object);
+      if (HEAD_ACCESSORIES.includes(type)) this.head.group.add(object.group);
+      else this.attach(BODY_ACCESSORIES[type]!, object.group);
     }
-    this.animateHead(0);
+    this.setLook(DEFAULT_LOOK);
   }
 
   private attach(tagName: string, group: Group): void {
-    const tag = this.body.tags.find((t) => t.name === tagName);
+    const tag = this.body.model.tags.find((t) => t.name === tagName);
     if (!tag) return;
     this.tagged.push({ tag, group });
     this.group.add(group);
   }
 
   setPose(pose: SkeletonPose): void {
-    this.body.surfaces.forEach((surface, i) => {
-      const mesh = this.bodyMeshes[i]!;
-      skinSurface(surface, pose, array(mesh, 'position'), array(mesh, 'normal'));
-      mesh.geometry.getAttribute('position').needsUpdate = true;
-      mesh.geometry.getAttribute('normal').needsUpdate = true;
-    });
+    // Both, so that switching works without a new pose; they are small.
+    this.dressed.setPose(pose);
+    this.bare?.setPose(pose);
     for (const { tag, group } of this.tagged) {
       const { origin, axis } = tagTransform(tag, pose);
       setTag(group.matrix, origin, axis);
@@ -295,27 +344,44 @@ export class Character {
     }
   }
 
-  /** Eye movement and blinking; hats follow the head's own tag. */
+  /** The expression, with its eye movement and blinking; what is worn on the head follows the head's own tag. */
   animateHead(seconds: number): void {
     const { model } = this.head.part;
-    const { first, length, fps } = model.numFrames >= HEAD_IDLE.first + HEAD_IDLE.length ? HEAD_IDLE : { first: 0, length: 1, fps: 1 };
-    const t = (seconds * fps) % length;
-    const from = first + Math.floor(t);
-    const to = first + ((Math.floor(t) + 1) % length);
-    this.head.setFrame(from, to, t % 1);
-    const tag = model.tags[t % 1 < 0.5 ? from : to]!.find((x) => x.name === HEAD_TAG);
-    for (const hat of this.hats) {
-      hat.visible = tag !== undefined;
+    const { from, to, blend } = faceFrames(this.look.face, seconds, model.numFrames);
+    this.head.setFrame(from, to, blend);
+    const tag = model.tags[blend < 0.5 ? from : to]!.find((x) => x.name === HEAD_TAG);
+    for (const type of HEAD_ACCESSORIES) {
+      const group = this.accessories.get(type)?.group;
+      if (!group) continue;
+      group.visible = tag !== undefined && this.wears(type);
       if (!tag) continue;
-      setTag(hat.matrix, tag.origin, tag.axis);
-      hat.matrixWorldNeedsUpdate = true;
+      setTag(group.matrix, tag.origin, tag.axis);
+      group.matrixWorldNeedsUpdate = true;
     }
   }
 
-  /** Helmet or cap. Like the game after a headshot, this leaves md3_hat2 and md3_hat3 on. */
-  setHelmet(on: boolean): void {
-    // Not `visible`: animateHead sets that on every frame. Emptying the layers hides the mesh and its shadow.
-    this.hat?.traverse((o) => (on ? o.layers.set(0) : o.layers.disableAll()));
+  /** Like the game after a headshot, no helmet means no badge either, but md3_hat2 and md3_hat3 stay. */
+  private wears(type: string): boolean {
+    const { helmet, backpack, rank } = this.look;
+    if (type === 'md3_hat') return helmet;
+    if (type === 'md3_rank') return helmet && rank > 1;
+    return type !== 'md3_back' || backpack;
+  }
+
+  setLook(look: Look): void {
+    this.look = look;
+    const bare = look.stolenUniform && this.bare !== null;
+    this.dressed.group.visible = !bare;
+    if (this.bare) this.bare.group.visible = bare;
+    for (const [type, { group, meshes }] of this.accessories) {
+      group.visible = this.wears(type);
+      if (type === 'md3_rank' && look.rank > 1) for (const mesh of meshes) mesh.material = this.materials.get(rankShader(look.rank));
+    }
+    for (const mesh of this.blood) {
+      mesh.visible = look.blood > 0;
+      if (look.blood > 0) mesh.material = this.materials.get(bloodShader(look.blood));
+    }
+    this.animateHead(0);
   }
 
   dispose(): void {

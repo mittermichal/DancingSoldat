@@ -8,6 +8,7 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { GameFiles, ProgressFn, Skeleton, SkeletonPose, Vec3 } from '../types';
+import { DEFAULT_LOOK, type Look } from './look';
 import { loadCharacter, type Character, type SoldierClass, type Team } from './character';
 
 export type { SoldierClass, Team } from './character';
@@ -42,7 +43,7 @@ export class SoldierScene {
   private readonly sun = new DirectionalLight(0xfff4e2, 3.4);
   private readonly observer: ResizeObserver;
   private character: Character | null = null;
-  private helmet = true;
+  private look: Look = DEFAULT_LOOK;
   private lastLoad = 0;
   private cameraTouched = false;
   private inset = { right: 0, bottom: 0, left: 0 };
@@ -98,17 +99,17 @@ export class SoldierScene {
     }
     this.character?.dispose();
     this.character = next;
-    next.setHelmet(this.helmet);
+    next.setLook(this.look);
     this.mover.add(next.group);
     // Something sensible until the first setPose: relaxed_idle_no.
     next.setPose(next.skeleton.sampleFrame(Math.min(1094, next.skeleton.numFrames - 1)));
     return next.skeleton;
   }
 
-  /** Puts the helmet or cap on or takes it off, also for soldiers loaded later. */
-  setHelmet(on: boolean): void {
-    this.helmet = on;
-    this.character?.setHelmet(on);
+  /** What the soldier wears and his expression, also for soldiers loaded later. */
+  setLook(look: Look): void {
+    this.look = look;
+    this.character?.setLook(look);
   }
 
   /** `offset` moves the whole character, in ET model units. */

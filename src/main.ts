@@ -6,6 +6,7 @@ import { CutFinder } from './pose/cuts';
 import { Dancer } from './pose/dancer';
 import { stepsFor, isShown, type Mode } from './ui/steps';
 import { addTooltips } from './ui/tooltips';
+import { FACES, RANK_NAMES, type Face } from './render/look';
 import { advance, clock, fillGaps, Timeline, toSpans, type Level, type Row } from './ui/timeline';
 import { createMediaPipeBackend } from './pose/mediapipe';
 import { drawPoseOverlay } from './pose/overlay';
@@ -1079,10 +1080,32 @@ function showTeam(): void {
   timeline.restyle();
 }
 teamSelect.addEventListener('change', showTeam);
-const helmetBox = $<HTMLInputElement>('helmet');
-const showHelmet = (): void => scene.setHelmet(helmetBox.checked);
-helmetBox.addEventListener('change', showHelmet);
-showHelmet(); // the browser may restore the box after a reload
+
+const lookInputs = {
+  helmet: $<HTMLInputElement>('helmet'), backpack: $<HTMLInputElement>('backpack'), stolenUniform: $<HTMLInputElement>('stolen-uniform'),
+  rank: $<HTMLSelectElement>('rank'), blood: $<HTMLSelectElement>('blood'), face: $<HTMLSelectElement>('face'),
+};
+for (const [value, { name }] of Object.entries(FACES)) lookInputs.face.add(new Option(name, value));
+/** Each team has its own names for the ranks. */
+function nameRanks(): void {
+  const { rank } = lookInputs;
+  const chosen = rank.value || '1';
+  rank.replaceChildren(...RANK_NAMES[teamSelect.value as Team].map((name, i) => new Option(i ? name : 'No badge', String(i + 1))));
+  rank.value = chosen;
+}
+function showLook(): void {
+  const { helmet, backpack, stolenUniform, rank, blood, face } = lookInputs;
+  backpack.disabled = classSelect.value === 'cvops'; // has none
+  rank.disabled = !helmet.checked; // the badge is on it
+  scene.setLook({
+    helmet: helmet.checked, backpack: backpack.checked, stolenUniform: stolenUniform.checked,
+    rank: Number(rank.value), blood: Number(blood.value), face: face.value as Face,
+  });
+}
+teamSelect.addEventListener('change', nameRanks);
+for (const input of [classSelect, ...Object.values(lookInputs)]) input.addEventListener('change', showLook);
+nameRanks();
+showLook(); // the browser may restore the boxes after a reload
 showTeam();
 void document.fonts.load('700 12px "Courier Prime"').then(() => timeline.restyle());
 addTooltips(document);

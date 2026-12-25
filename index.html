@@ -113,7 +113,24 @@
             <option value="cvops">Covert ops</option>
           </select>
         </label>
+        <label class="gs-row" title="What his face does while he dances"><span>Expression</span>
+          <select class="gs-select" id="face"></select>
+        </label>
+        <label class="gs-row" title="Blood on his face, as the game shows it on wounded players"><span>Blood</span>
+          <select class="gs-select" id="blood">
+            <option value="0">None</option>
+            <option value="1">Scratched</option>
+            <option value="2">Wounded</option>
+            <option value="3">Badly wounded</option>
+            <option value="4">Nearly dead</option>
+          </select>
+        </label>
+        <label class="gs-row" title="Badge on the helmet or cap"><span>Rank</span>
+          <select class="gs-select" id="rank"></select>
+        </label>
         <label class="gs-row" title="Turn it off to take off the helmet or cap, as after a headshot in the game"><span>Helmet</span><input class="gs-check" id="helmet" type="checkbox" checked /></label>
+        <label class="gs-row" title="Turn it off to see his back. Covert ops have none."><span>Backpack</span><input class="gs-check" id="backpack" type="checkbox" checked /></label>
+        <label class="gs-row" title="Bare legs, as after a covert ops took the uniform. The game takes the helmet and backpack too: turn those off for the same look."><span>Stolen uniform</span><input class="gs-check" id="stolen-uniform" type="checkbox" /></label>
       </fieldset>
       <fieldset class="gs-group" data-in="video:adjust camera:adjust">
         <legend class="gs-group__title">Motion</legend>

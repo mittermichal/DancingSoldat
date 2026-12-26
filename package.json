@@ -14,7 +14,7 @@
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.5.0",
     "fflate": "^0.8.4",
-    "greatshot.css": "github:mittermichal/greatshot.css#c6cbfce972bd98603db234c60648310a72fbf038",
+    "greatshot.css": "github:mittermichal/greatshot.css#9769ce5a7c1c5fd559c6c0a3f64787045ce5d0c5",
     "mediabunny": "^1.66.8",
     "onnxruntime-web": "^1.31.1",
     "three": "^0.188.0"

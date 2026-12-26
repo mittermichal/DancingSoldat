@@ -20,6 +20,7 @@ summary:hover { color: var(--gs-accent); }
 .tip { display: grid; }
 .tip:has(> [hidden]:first-child) { display: none; }
 .gs-btn { padding: .3rem .5rem; }
+.gs-dialog__close { padding: 0; }
 .gs-btn.primary:not(:disabled) { border-color: var(--gs-line); background: var(--gs-title); color: var(--gs-accent); }
 .gs-btn.primary:hover:not(:disabled) { background: var(--gs-highlight); }
 .gs-window__title { font-size: 1.05rem; }
